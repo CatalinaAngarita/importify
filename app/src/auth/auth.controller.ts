@@ -3,8 +3,6 @@ import { AuthService } from "./auth.service";
 import { RegisterDto } from "./dto/register.dto";
 import { LoginDto } from "./dto/login.dto";
 import { RefreshDto } from "./dto/refresh.dto";
-import { SendOtpDto } from "./dto/send-otp.dto";
-import { VerifyOtpDto } from "./dto/verify-otp.dto";
 import { Public, Roles } from "./decorators";
 import { Throttle } from "../common/throttle.decorator";
 import { JwtAuthGuard } from "./jwt-auth.guard";
@@ -33,6 +31,13 @@ export class AuthController {
   }
 
   @Public()
+  @Throttle(10)
+  @Post("admin-login")
+  adminLogin(@Body() dto: LoginDto) {
+    return this.auth.adminLogin(dto);
+  }
+
+  @Public()
   @Throttle(20)
   @Post("refresh")
   refresh(@Body() dto: RefreshDto) {
@@ -55,20 +60,6 @@ export class AuthController {
   @Get('admin-ping')
   adminPing() {
     return { ok: true, scope: 'ADMIN' };
-  }
-
-  @Public()
-  @Throttle(5)
-  @Post('send-otp')
-  sendOtp(@Body() dto: SendOtpDto) {
-    return this.auth.sendOtp(dto.email);
-  }
-
-  @Public()
-  @Throttle(5)
-  @Post('verify-otp')
-  verifyOtp(@Body() dto: VerifyOtpDto) {
-    return this.auth.verifyOtp(dto.email, dto.code);
   }
 
 }

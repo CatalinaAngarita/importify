@@ -124,7 +124,7 @@ export function AdminHeader({ onMenuClick }: AdminHeaderProps) {
 
   async function handleLogout() {
     authService.logout();
-    window.location.href = "/admin/login";
+    window.location.href = "/admin";
   }
 
   return (

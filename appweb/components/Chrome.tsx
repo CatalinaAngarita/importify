@@ -5,7 +5,7 @@ import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { CartProvider } from "@/context/CartContext";
 
-const STANDALONE_PATHS = ["/login", "/registro", "/admin/login"];
+const STANDALONE_PATHS = ["/login", "/registro"];
 
 export function Chrome({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();

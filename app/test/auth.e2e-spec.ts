@@ -1,14 +1,31 @@
 import type { INestApplication } from "@nestjs/common";
 import request from "supertest";
+import * as bcrypt from "bcrypt";
+import { eq } from "drizzle-orm";
+import * as schema from "../src/database/schema";
 import { createTestApp, type TestContext } from "./test-app";
 
 describe("Auth + Users (e2e real)", () => {
   let app: INestApplication;
   let ctx: TestContext;
 
+  const adminEmail = `admin-${Date.now()}@test.co`;
+  const adminPassword = "AdminPass123";
+
   beforeAll(async () => {
     ctx = await createTestApp();
     app = ctx.app;
+    const [adminRole] = await ctx.db
+      .select()
+      .from(schema.roles)
+      .where(eq(schema.roles.name, "ADMIN"))
+      .limit(1);
+    await ctx.db.insert(schema.users).values({
+      email: adminEmail,
+      passwordHash: await bcrypt.hash(adminPassword, 12),
+      roleId: adminRole.id,
+      isActive: true,
+    });
   }, 120000);
   afterAll(async () => app.close());
 
@@ -73,6 +90,31 @@ describe("Auth + Users (e2e real)", () => {
     await request(app.getHttpServer())
       .post("/api/auth/refresh")
       .send({ refreshToken: login.body.refreshToken })
+      .expect(401);
+  });
+
+  it("admin-login permite un ADMIN y devuelve tokens", async () => {
+    const res = await request(app.getHttpServer())
+      .post("/api/auth/admin-login")
+      .send({ email: adminEmail, password: adminPassword })
+      .expect(201);
+    expect(res.body.accessToken).toBeDefined();
+    expect(res.body.refreshToken).toBeDefined();
+    expect(res.body.user.roleName).toBe("ADMIN");
+  });
+
+  it("admin-login rechaza un CUSTOMER → 403", async () => {
+    const res = await request(app.getHttpServer())
+      .post("/api/auth/admin-login")
+      .send({ email, password: "Secreta123" })
+      .expect(403);
+    expect(res.body.accessToken).toBeUndefined();
+  });
+
+  it("admin-login rechaza contraseña inválida → 401", async () => {
+    await request(app.getHttpServer())
+      .post("/api/auth/admin-login")
+      .send({ email: adminEmail, password: "incorrecta" })
       .expect(401);
   });
 });

@@ -3242,6 +3242,54 @@ a { color: inherit; }
   color: #6b7280;
 }
 
+.admin-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.admin-input-icon {
+  position: absolute;
+  left: 1rem;
+  width: 1.125rem;
+  height: 1.125rem;
+  color: #9ca3af;
+  pointer-events: none;
+}
+
+.admin-input-with-icon {
+  width: 100%;
+  padding-left: 2.75rem;
+}
+
+.admin-input-with-action {
+  padding-right: 3rem;
+}
+
+.admin-password-toggle {
+  position: absolute;
+  right: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.25rem;
+  border: 0;
+  background: transparent;
+  color: #6b7280;
+  cursor: pointer;
+  border-radius: 0.5rem;
+}
+
+.admin-password-toggle:hover {
+  color: #374151;
+}
+
+.admin-password-toggle svg {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
 .code-inputs {
   display: flex;
   align-items: center;

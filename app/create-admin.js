@@ -1,12 +1,20 @@
-// Crea roles y un SUPERADMIN para el login del panel por código OTP al correo.
-// Uso: node create-superadmin.js [correo@ejemplo.com] [contraseña]
+// Crea o actualiza un administrador para el login del panel por correo y contraseña.
+// Uso: node create-admin.js [correo@ejemplo.com] [contraseña] [ADMIN|SUPERADMIN]
 require("dotenv").config();
 const mysql = require("mysql2/promise");
 const bcrypt = require("bcrypt");
 const { randomUUID } = require("crypto");
 
-const email = (process.argv[2] || process.env.SUPERADMIN_EMAIL || "superadmin@importify.com").toLowerCase();
-const password = process.argv[3] || process.env.SUPERADMIN_PASSWORD || null;
+const email = (process.argv[2] || process.env.ADMIN_EMAIL || "admin@importify.com").toLowerCase();
+const password = process.argv[3] || process.env.ADMIN_PASSWORD || null;
+const roleName = (process.argv[4] || process.env.ADMIN_ROLE || "ADMIN").toUpperCase();
+const ALLOWED_ROLES = ["ADMIN", "SUPERADMIN"];
+
+if (!ALLOWED_ROLES.includes(roleName)) {
+  console.error(`Rol invalido: ${roleName}. Usa ADMIN o SUPERADMIN.`);
+  process.exit(1);
+}
+
 const pool = process.env.DATABASE_URL
   ? mysql.createPool(process.env.DATABASE_URL)
   : mysql.createPool({
@@ -27,8 +35,7 @@ async function upsertRole(name) {
 }
 
 async function main() {
-  const superadminRoleId = await upsertRole("SUPERADMIN");
-  await upsertRole("ADMIN");
+  const roleId = await upsertRole(roleName);
   await upsertRole("CUSTOMER");
 
   const plain = password || require("crypto").randomBytes(24).toString("hex");
@@ -37,19 +44,19 @@ async function main() {
   if (existing.length > 0) {
     await pool.query(
       "UPDATE users SET password_hash = ?, role_id = ?, is_active = true WHERE email = ?",
-      [passwordHash, superadminRoleId, email],
+      [passwordHash, roleId, email],
     );
-    console.log(`updated: ${email} -> SUPERADMIN`);
+    console.log(`updated: ${email} -> ${roleName}`);
   } else {
     await pool.query(
       "INSERT INTO users (id, email, password_hash, role_id, first_name, last_name, is_active) VALUES (?,?,?,?,?,?,true)",
-      [randomUUID(), email, passwordHash, superadminRoleId, "Super", "Admin"],
+      [randomUUID(), email, passwordHash, roleId, "Admin", "Importify"],
     );
-    console.log(`created: ${email} -> SUPERADMIN`);
+    console.log(`created: ${email} -> ${roleName}`);
   }
   await pool.end();
   console.log(`Listo. Email: ${email} | Contraseña: ${plain}`);
-  console.log("Ingresa al panel con tu correo y el código de acceso (OTP).");
+  console.log("Ingresa en /admin con tu correo y contraseña.");
 }
 main().catch((err) => {
   console.error(err);

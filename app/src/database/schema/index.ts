@@ -4,4 +4,3 @@ export * from "./inventory";
 export * from "./cart";
 export * from "./order";
 export * from "./payment";
-export * from "./auth";

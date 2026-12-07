@@ -85,7 +85,6 @@ const TABLES = [
   "categories",
   "users",
   "roles",
-  "auth_otps",
 ];
 
 export async function createTestApp(): Promise<TestContext> {

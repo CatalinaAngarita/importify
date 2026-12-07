@@ -140,6 +140,9 @@ Ver `.env.example`. Nunca commitear `.env` ni secretos reales.
 | `JWT_SECRET` | Secreto JWT (obligatorio en producción) |
 | `JWT_ACCESS_TTL` | Vida del access token (15m) |
 | `JWT_REFRESH_TTL` | Vida del refresh token (7d) |
+| `ADMIN_EMAIL` | Si se define junto a `ADMIN_PASSWORD`, crea/actualiza el admin al arrancar |
+| `ADMIN_PASSWORD` | Contraseña del admin para el seed automático (no commitear) |
+| `ADMIN_ROLE` | `ADMIN` (por defecto) o `SUPERADMIN` para el seed |
 | `WOMPI_ENV` | `sandbox` o `production` |
 | `WOMPI_PUBLIC_KEY` | Llave pública Wompi (única que llega a `appweb`) |
 | `WOMPI_PRIVATE_KEY` | Llave privada Wompi (solo `app`) |
@@ -330,7 +333,7 @@ paginadas `{ data, meta: { total, page, limit, pages } }`.
 | Área | Endpoints principales |
 | ---- | --------------------- |
 | Salud | `GET /api/health` |
-| Auth | `POST /api/auth/register`, `/login`, `/refresh`, `POST /logout` (JWT), `GET /me` |
+| Auth | `POST /api/auth/register`, `/login`, `/admin-login`, `/refresh`, `POST /logout` (JWT), `GET /me` |
 | Productos | `GET /api/products` (filtros, orden), `/slug/:slug`, `/:id`; `POST/PATCH/DELETE` solo ADMIN |
 | Categorías | `GET /api/categories`, `/:id`; `POST/PATCH/DELETE` solo ADMIN |
 | Inventario | `GET /api/inventory/movements`; `POST .../increase\|decrease`, `PATCH .../adjust` (solo ADMIN) |
@@ -357,7 +360,13 @@ class-validator, `DatabaseModule` global). Respuesta paginada
 
 Registro/login con JWT (`access` 15m + `refresh` 7d hasheado con bcrypt, rotación
 con revocación en logout), roles `ADMIN|CUSTOMER` (`RolesGuard`, JWT falla sin
-`JWT_SECRET` en producción). `GET /auth/me` para el guard del panel.
+`JWT_SECRET` en producción). El panel usa `POST /auth/admin-login` (correo y
+contraseña, valida rol ADMIN/SUPERADMIN antes de emitir tokens); ya no se usan
+códigos OTP ni correo saliente. `GET /auth/me` alimenta el guard del panel.
+Al arrancar, `app` ejecuta `seedAdminFromEnv()`: si existen `ADMIN_EMAIL` y
+`ADMIN_PASSWORD`, crea o actualiza el usuario admin (bcrypt, rol `ADMIN_ROLE`) sin
+cerrar sesiones cuando la contraseña no cambia. Alternativa manual:
+`node create-admin.js correo contraseña ADMIN` desde `app` (usa `DATABASE_URL`).
 
 ## Seguridad (auditoría)
 
@@ -528,18 +537,19 @@ WOMPI_PUBLIC_KEY=...
 WOMPI_PRIVATE_KEY=...
 WOMPI_INTEGRITY_SECRET=...
 WOMPI_EVENTS_SECRET=...
-SMTP_HOST=...
-SMTP_PORT=...
-SMTP_USER=...
-SMTP_PASS=...
-SMTP_FROM=...
+ADMIN_EMAIL=admin@tu-dominio.com
+ADMIN_PASSWORD=<clave-del-admin>
+ADMIN_ROLE=ADMIN
 ```
 
 No hace falta fijar `PORT`: la app usa `process.env.PORT` y Hostinger lo inyecta.
 El `postbuild` copia `drizzle/` a `dist/drizzle/`, y al arrancar se aplican las
 migraciones automáticamente (`RUN_MIGRATIONS_ON_START=true` o `NODE_ENV=production`).
-La migración base crea las 11 tablas. Si se prefiere migrar por SSH, poner
-`RUN_MIGRATIONS_ON_START=false` y ejecutar `node migrate.cjs` una vez.
+La migración base crea las 11 tablas. Al reiniciar, el seed crea o actualiza el
+administrador con las variables `ADMIN_EMAIL`/`ADMIN_PASSWORD`; después de
+verificarlo se pueden mantener (rotación con cada cambio) o eliminar. Si se
+prefiere migrar por SSH, poner `RUN_MIGRATIONS_ON_START=false` y ejecutar
+`node migrate.cjs` una vez.
 
 ### 3. Appweb Next.js (`appweb`)
 
@@ -608,7 +618,7 @@ node scripts/smoke-test.cjs https://api.tu-dominio.com
 
 Verificar `/api/health`, catálogo, categorías, login admin y una imagen real.
 Configurar en Wompi la URL de eventos `https://api.tu-dominio.com/api/payments/webhook`
-con el mismo `WOMPI_EVENTS_SECRET`, y SMTP para los códigos OTP del panel.
+con el mismo `WOMPI_EVENTS_SECRET`.
 Antes de cada despliegue: exportar la base desde hPanel y conservar el commit
 anterior. Rollback: redeploy del commit previo y, si hubo cambios de schema,
 restaurar el backup SQL.
