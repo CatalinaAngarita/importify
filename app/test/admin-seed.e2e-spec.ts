@@ -37,7 +37,7 @@ describe("Seed admin desde variables de entorno (e2e real)", () => {
   it("crea el admin con rol ADMIN y contraseña válida", async () => {
     process.env.ADMIN_EMAIL = email.toUpperCase();
     process.env.ADMIN_PASSWORD = password;
-    process.env.ADMIN_ROLE = "ADMIN";
+    process.env.ADMIN_ROLE = "";
     await seedAdminFromEnv(ctx.db);
 
     const [user] = await ctx.db

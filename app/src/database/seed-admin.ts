@@ -13,7 +13,7 @@ export async function seedAdminFromEnv(db: Db = getDb()) {
   const password = process.env.ADMIN_PASSWORD;
   if (!email || !password) return;
 
-  const roleName = (process.env.ADMIN_ROLE ?? "ADMIN").trim().toUpperCase();
+  const roleName = (process.env.ADMIN_ROLE?.trim() || "ADMIN").toUpperCase();
   if (!ADMIN_ROLES.includes(roleName as (typeof ADMIN_ROLES)[number])) {
     console.warn(`[seed-admin] ADMIN_ROLE invalido: ${roleName}`);
     return;
