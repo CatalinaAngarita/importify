@@ -4,7 +4,13 @@ import { useEffect, useState } from "react";
 import { ApiState } from "@/components/ApiState";
 import { SectionTitle } from "@/components/SectionTitle";
 import { adminPanelService } from "@/services/admin-panel.service";
-import { formatCOP } from "@/services/format";
+import {
+  formatCOP,
+  ORDER_STATUS_LABELS as STATUS_LABELS,
+  PAYMENT_METHOD_LABELS,
+  PAYMENT_STATUS_LABELS,
+  translateStatus,
+} from "@/services/format";
 import { listProducts } from "@/services/products.service";
 import { ordersService } from "@/services/orders.service";
 import { adminService } from "@/services/admin.service";
@@ -12,14 +18,6 @@ import type { ApiOrder, ApiProduct } from "@/types/api";
 
 const STATUSES = ["PENDING", "CONFIRMED", "PROCESSING", "SHIPPED", "DELIVERED", "CANCELLED"] as const;
 const PAYMENT_STATUSES = ["PENDING", "APPROVED", "DECLINED", "CANCELLED", "REFUNDED"];
-const STATUS_LABELS: Record<string, string> = {
-  PENDING: "Pendiente",
-  CONFIRMED: "Confirmado",
-  PROCESSING: "Procesando",
-  SHIPPED: "Enviado",
-  DELIVERED: "Entregado",
-  CANCELLED: "Cancelado",
-};
 
 type ManualLine = { productId: string; quantity: number };
 type CustomerLite = { id: string; email?: string; firstName?: string | null; lastName?: string | null };
@@ -207,7 +205,7 @@ export default function AdminOrdersPage() {
           </div>
           {customerType === "guest" && (
             <div className="product-form-row">
-              <label className="form-field">Email<input className="field-input" type="email" value={customerEmail} onChange={(e) => setCustomerEmail(e.target.value)} /></label>
+              <label className="form-field">Correo<input className="field-input" type="email" value={customerEmail} onChange={(e) => setCustomerEmail(e.target.value)} /></label>
               <label className="form-field">Teléfono<input className="field-input" value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} /></label>
             </div>
           )}
@@ -217,7 +215,7 @@ export default function AdminOrdersPage() {
                 Producto
                 <select className="field-input" value={line.productId} onChange={(e) => setLines(lines.map((x, i) => i === index ? { ...x, productId: e.target.value } : x))}>
                   <option value="">Selecciona...</option>
-                  {products.map((p) => <option key={p.id} value={p.id}>{p.name} · stock {p.stock} · {formatCOP(Number(p.price))}</option>)}
+                  {products.map((p) => <option key={p.id} value={p.id}>{p.name} · Stock {p.stock} · {formatCOP(Number(p.price))}</option>)}
                 </select>
               </label>
               <label className="form-field">
@@ -251,7 +249,7 @@ export default function AdminOrdersPage() {
 
       <div className="card" style={{ padding: "1rem", marginBottom: "1rem" }}>
         <div className="product-form-row">
-          <input className="field-input" placeholder="Buscar número, cliente, email o teléfono" value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { setPage(1); void reload(); } }} />
+          <input className="field-input" placeholder="Buscar número, cliente, correo o teléfono" value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { setPage(1); void reload(); } }} />
           <select className="field-input" value={statusFilter} onChange={(e) => { setPage(1); setStatusFilter(e.target.value); }}>
             <option value="">Todos los estados</option>
             {STATUSES.map((s) => <option key={s} value={s}>{STATUS_LABELS[s]}</option>)}
@@ -260,7 +258,7 @@ export default function AdminOrdersPage() {
         <div className="product-form-row">
           <select className="field-input" value={paymentFilter} onChange={(e) => { setPage(1); setPaymentFilter(e.target.value); }}>
             <option value="">Todo pago</option>
-            {PAYMENT_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
+            {PAYMENT_STATUSES.map((s) => <option key={s} value={s}>{translateStatus(s, PAYMENT_STATUS_LABELS)}</option>)}
           </select>
           <select className="field-input" value={sourceFilter} onChange={(e) => { setPage(1); setSourceFilter(e.target.value); }}>
             <option value="">Todo origen</option>
@@ -283,7 +281,7 @@ export default function AdminOrdersPage() {
                   <td>{order.customerName ?? order.customerEmail ?? order.userId ?? "Cliente"}</td>
                   <td>{order.source === "MANUAL" ? "Manual" : "Web"}</td>
                   <td>{formatCOP(Number(order.total))}</td>
-                  <td>{order.paymentStatus}</td>
+                  <td>{translateStatus(order.paymentStatus, PAYMENT_STATUS_LABELS)}</td>
                   <td>
                     <select value={order.status} onChange={(e) => void ordersService.updateStatus(order.id, e.target.value).then(reload)} disabled={busy}>
                       {STATUSES.map((s) => <option key={s} value={s}>{STATUS_LABELS[s]}</option>)}
@@ -307,7 +305,7 @@ export default function AdminOrdersPage() {
           <div className="product-modal card" onClick={(e) => e.stopPropagation()} style={{ maxWidth: "800px", width: "90%" }}>
             <div className="product-modal-header"><h3>Pedido {selectedOrder.orderNumber}</h3><button className="btn btn-ghost" onClick={() => setSelectedOrder(null)}>Cerrar</button></div>
             <p>{selectedOrder.customerName ?? "Cliente"} · {selectedOrder.customerEmail ?? ""} · {selectedOrder.customerPhone ?? ""}</p>
-            <p>Método: {selectedOrder.paymentMethod ?? "—"} · Pago: {selectedOrder.paymentStatus} · Cupón: {selectedOrder.couponCode ?? "—"}</p>
+            <p>Método: {translateStatus(selectedOrder.paymentMethod, PAYMENT_METHOD_LABELS)} · Pago: {translateStatus(selectedOrder.paymentStatus, PAYMENT_STATUS_LABELS)} · Cupón: {selectedOrder.couponCode ?? "—"}</p>
             <table className="table"><thead><tr><th>Producto</th><th>SKU</th><th>Precio</th><th>Cant.</th><th>Subtotal</th></tr></thead><tbody>{(selectedOrder.items ?? []).map((item) => <tr key={item.id}><td>{item.productName}</td><td>{item.sku}</td><td>{formatCOP(Number(item.unitPrice))}</td><td>{item.quantity}</td><td>{formatCOP(Number(item.subtotal))}</td></tr>)}</tbody></table>
             <p>Subtotal {formatCOP(Number(selectedOrder.subtotal))} · Envío {formatCOP(Number(selectedOrder.shippingCost))} · Descuento {formatCOP(Number(selectedOrder.discount))} · <strong>Total {formatCOP(Number(selectedOrder.total))}</strong></p>
             {selectedOrder.notes && <p className="muted">Notas: {selectedOrder.notes}</p>}
@@ -321,7 +319,7 @@ export default function AdminOrdersPage() {
             </div>
             <button className="btn btn-primary" disabled={busy || orderStatus === selectedOrder.status} onClick={() => void applyStatus()}>Cambiar estado</button>
             <h4>Historial</h4>
-            <ul>{(selectedOrder.history ?? []).map((h) => <li key={h.id}>{h.fromStatus ?? "Inicio"} → {h.toStatus}{h.reason ? ` · ${h.reason}` : ""}</li>)}</ul>
+            <ul>{(selectedOrder.history ?? []).map((h) => <li key={h.id}>{h.fromStatus ? translateStatus(h.fromStatus, STATUS_LABELS) : "Inicio"} → {translateStatus(h.toStatus, STATUS_LABELS)}{h.reason ? ` · ${h.reason}` : ""}</li>)}</ul>
           </div>
         </div>
       )}

@@ -49,7 +49,6 @@ a { color: inherit; }
   font-family: "Days One", "Arial Black", sans-serif;
   font-weight: 600;
   color: #7688F8;
-  padding-left: 28px;
 }
 .section-sub { color: var(--muted); margin: 0 0 1.5rem; }
 

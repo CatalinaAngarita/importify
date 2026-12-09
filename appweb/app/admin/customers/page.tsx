@@ -17,7 +17,7 @@ export default function AdminCustomersPage() {
           <table className="table">
             <thead>
               <tr>
-                <th>Email</th>
+                <th>Correo</th>
                 <th>Nombre</th>
                 <th>Rol</th>
                 <th>Activo</th>

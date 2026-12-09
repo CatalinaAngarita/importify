@@ -3,7 +3,14 @@
 import { useEffect, useState } from "react";
 import { SectionTitle } from "@/components/SectionTitle";
 import { adminPanelService, type AdminReport } from "@/services/admin-panel.service";
-import { formatCOP } from "@/services/format";
+import {
+  formatCOP,
+  ORDER_STATUS_LABELS,
+  PAYMENT_METHOD_LABELS,
+  PAYMENT_PROVIDER_STATUS_LABELS,
+  PAYMENT_STATUS_LABELS,
+  translateStatus,
+} from "@/services/format";
 
 const EMPTY_REPORT: AdminReport = {
   sales: 0,
@@ -27,10 +34,10 @@ function errorMessage(error: unknown, fallback: string) {
   return error instanceof Error ? error.message : fallback;
 }
 
-function Bars({ title, data }: { title: string; data: Record<string, number> }) {
+function Bars({ title, data, labels = {} }: { title: string; data: Record<string, number>; labels?: Record<string, string> }) {
   const entries = Object.entries(data);
   const max = Math.max(1, ...entries.map(([, value]) => value));
-  return <div className="card product-form-section"><h4>{title}</h4>{entries.length === 0 ? <p className="muted">Sin datos.</p> : entries.map(([label, value]) => <div key={label} style={{ marginBottom: "0.75rem" }}><div style={{ display: "flex", justifyContent: "space-between" }}><span>{label}</span><strong>{value}</strong></div><div style={{ background: "#eef0f7", borderRadius: "999px", height: "8px", overflow: "hidden" }}><div style={{ width: `${Math.round((value / max) * 100)}%`, background: "#5b5bef", height: "100%" }} /></div></div>)}</div>;
+  return <div className="card product-form-section"><h4>{title}</h4>{entries.length === 0 ? <p className="muted">Sin datos.</p> : entries.map(([label, value]) => <div key={label} style={{ marginBottom: "0.75rem" }}><div style={{ display: "flex", justifyContent: "space-between" }}><span>{translateStatus(label, labels, "No identificado")}</span><strong>{value}</strong></div><div style={{ background: "#eef0f7", borderRadius: "999px", height: "8px", overflow: "hidden" }}><div style={{ width: `${Math.round((value / max) * 100)}%`, background: "#5b5bef", height: "100%" }} /></div></div>)}</div>;
 }
 
 function downloadCsv(filename: string, rows: Record<string, unknown>[]) {
@@ -86,8 +93,8 @@ export default function AdminReportsPage() {
         <div className="product-toggle"><span><strong>Entrega</strong><small>{conversion}% del período</small></span></div>
       </div>
 
-      <div className="product-form-layout"><Bars title="Pedidos por estado" data={report.ordersByStatus} /><Bars title="Pedidos por pago" data={report.ordersByPaymentStatus} /></div>
-      <div className="product-form-layout"><Bars title="Pagos por estado" data={report.paymentsByStatus} /><div className="card product-form-section"><h4>Pagos por método</h4>{report.paymentsByMethod.length === 0 ? <p className="muted">Sin pagos.</p> : report.paymentsByMethod.map((p) => <p key={p.method}>{p.method}: <strong>{p.count}</strong></p>)}</div></div>
+      <div className="product-form-layout"><Bars title="Pedidos por estado" data={report.ordersByStatus} labels={ORDER_STATUS_LABELS} /><Bars title="Pedidos por pago" data={report.ordersByPaymentStatus} labels={PAYMENT_STATUS_LABELS} /></div>
+      <div className="product-form-layout"><Bars title="Pagos por estado" data={report.paymentsByStatus} labels={PAYMENT_PROVIDER_STATUS_LABELS} /><div className="card product-form-section"><h4>Pagos por método</h4>{report.paymentsByMethod.length === 0 ? <p className="muted">Sin pagos.</p> : report.paymentsByMethod.map((p) => <p key={p.method}>{p.method === "Sin método" ? p.method : translateStatus(p.method, PAYMENT_METHOD_LABELS, "No identificado")}: <strong>{p.count}</strong></p>)}</div></div>
 
       <div className="card" style={{ marginTop: "1rem", overflowX: "auto" }}><h4>Top productos</h4><table className="table"><thead><tr><th>Producto</th><th>SKU</th><th>Unidades</th><th>Ingresos</th></tr></thead><tbody>{report.topProducts.length === 0 ? <tr><td colSpan={4}>Sin datos.</td></tr> : report.topProducts.map((p) => <tr key={p.sku}><td>{p.productName}</td><td>{p.sku}</td><td>{p.quantity}</td><td>{formatCOP(p.revenue)}</td></tr>)}</tbody></table></div>
 

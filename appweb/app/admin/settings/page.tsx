@@ -85,7 +85,7 @@ export default function AdminSettingsPage() {
       <div className="product-toggle-grid" style={{ marginTop: "1rem" }}>
         <div className="product-toggle"><span><strong>Wompi</strong><small>{system.wompiConfigured ? "Configurado" : "No configurado"}</small></span></div>
         <div className="product-toggle"><span><strong>Webhook Wompi</strong><small>{system.wompiEventsConfigured ? "Configurado" : "No configurado"}</small></span></div>
-        <div className="product-toggle"><span><strong>SMTP / Email</strong><small>{system.emailConfigured ? "Configurado" : "No configurado"}</small></span></div>
+        <div className="product-toggle"><span><strong>SMTP / Correo</strong><small>{system.emailConfigured ? "Configurado" : "No configurado"}</small></span></div>
         <div className="product-toggle"><span><strong>Entorno</strong><small>{system.nodeEnv || "—"}</small></span></div>
       </div>
 
