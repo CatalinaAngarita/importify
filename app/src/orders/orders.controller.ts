@@ -17,8 +17,7 @@ import { resolveOptionalUserId } from "../auth/optional-auth";
 import { JwtAuthGuard } from "../auth/jwt-auth.guard";
 import { RolesGuard } from "../auth/roles.guard";
 import { OrdersService } from "./orders.service";
-import { CreateOrderDto, UpdateOrderStatusDto } from "./dto/order.dto";
-import { PaginationQueryDto } from "../common/dto/pagination.dto";
+import { AdminCreateOrderDto, AdminOrdersQueryDto, CreateOrderDto, UpdateOrderStatusDto } from "./dto/order.dto";
 
 const uuid = () => new ParseUUIDPipe({ version: "4" });
 
@@ -37,9 +36,9 @@ export class OrdersController {
   ) {}
 
   @Get()
-  findAll(@Query() query: PaginationQueryDto, @Req() req: { user: RequestUser }) {
+  findAll(@Query() query: AdminOrdersQueryDto, @Req() req: { user: RequestUser }) {
     const scoped = Object.assign(query, {
-      userId: isAdmin(req.user) ? undefined : req.user.id,
+      userId: isAdmin(req.user) ? query.userId : req.user.id,
     });
     return this.orders.findAll(scoped);
   }
@@ -62,8 +61,20 @@ export class OrdersController {
 
   @UseGuards(RolesGuard)
   @Roles("ADMIN", "SUPERADMIN")
+  @Post("admin/manual")
+  createManual(@Body() dto: AdminCreateOrderDto, @Req() req: { user: RequestUser }) {
+    return this.orders.createManual(dto, req.user.id);
+  }
+
+  @UseGuards(RolesGuard)
+  @Roles("ADMIN", "SUPERADMIN")
   @Patch(":id/status")
-  updateStatus(@Param("id", uuid()) id: string, @Body() dto: UpdateOrderStatusDto) {
-    return this.orders.updateStatus(id, dto.status);
+  updateStatus(@Param("id", uuid()) id: string, @Body() dto: UpdateOrderStatusDto, @Req() req: { user: RequestUser }) {
+    return this.orders.updateStatus(id, dto.status, {
+      reason: dto.reason,
+      trackingNumber: dto.trackingNumber,
+      carrier: dto.carrier,
+      changedBy: req.user.id,
+    });
   }
 }

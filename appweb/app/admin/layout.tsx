@@ -1,5 +1,6 @@
 "use client";
 
+import "./admin-panel.css";
 import { useState } from "react";
 import { usePathname } from "next/navigation";
 import { AdminGuard } from "@/components/AdminGuard";

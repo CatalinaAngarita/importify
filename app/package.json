@@ -31,6 +31,7 @@
     "drizzle-orm": "^0.45.3",
     "multer": "^2.4.0",
     "mysql2": "^3.24.6",
+    "nodemailer": "^10.6.5",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
     "typescript": "^5.9.3"
@@ -38,6 +39,7 @@
   "devDependencies": {
     "@nestjs/testing": "^10.4.0",
     "@types/jest": "^30.0.0",
+    "@types/nodemailer": "^8.0.2",
     "@types/supertest": "^7.2.1",
     "drizzle-kit": "^0.31.11",
     "jest": "^30.5.2",

@@ -13,6 +13,7 @@ import { OrdersModule } from './orders/orders.module';
 import { CheckoutModule } from './checkout/checkout.module';
 import { PaymentsModule } from './payments/payments.module';
 import { AdminModule } from './admin/admin.module';
+import { AdminPanelModule } from './admin-panel/admin-panel.module';
 import { UsersModule } from './users/users.module';
 import { AuthModule } from './auth/auth.module';
 import { JwtAuthGuard } from './auth/jwt-auth.guard';
@@ -43,6 +44,7 @@ import { JwtAuthGuard } from './auth/jwt-auth.guard';
     CheckoutModule,
     PaymentsModule,
     AdminModule,
+    AdminPanelModule,
     UsersModule,
     AuthModule,
   ],

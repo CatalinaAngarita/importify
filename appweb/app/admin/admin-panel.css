@@ -1,0 +1,27 @@
+.admin-panel-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.admin-panel-page .card {
+  min-width: 0;
+}
+
+.admin-panel-page table {
+  width: 100%;
+}
+
+.admin-panel-page select,
+.admin-panel-page input,
+.admin-panel-page textarea {
+  min-width: 0;
+}
+
+.admin-panel-page .product-form-row {
+  margin-bottom: 0.85rem;
+}
+
+.admin-panel-page .product-form-section > button {
+  margin-top: 0.5rem;
+}

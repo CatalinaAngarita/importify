@@ -2,11 +2,11 @@ import { Inject, Injectable } from "@nestjs/common";
 import { and, count, eq, gt, lte, sql } from "drizzle-orm";
 import { DATABASE } from "../database/database.module";
 import { getDb } from "../database/db";
-import { orders, products } from "../database/schema";
+import { appSettings, orders, products } from "../database/schema";
 
 type Db = ReturnType<typeof getDb>;
 
-const LOW_STOCK_THRESHOLD = 5;
+const DEFAULT_LOW_STOCK_THRESHOLD = 5;
 
 @Injectable()
 export class AdminService {
@@ -14,6 +14,13 @@ export class AdminService {
 
   /** Ventas (aprobadas), pedidos por estado, stock bajo y agotados. */
   async stats() {
+    const [setting] = await this.db
+      .select({ value: appSettings.value })
+      .from(appSettings)
+      .where(eq(appSettings.key, "inventory.low_stock_threshold"))
+      .limit(1);
+    const lowStockThreshold = Number(setting?.value ?? DEFAULT_LOW_STOCK_THRESHOLD);
+    const threshold = Number.isFinite(lowStockThreshold) ? lowStockThreshold : DEFAULT_LOW_STOCK_THRESHOLD;
     const [
       [{ value: ordersCount }],
       byStatus,
@@ -37,7 +44,7 @@ export class AdminService {
       this.db
         .select({ id: products.id, name: products.name, sku: products.sku, stock: products.stock })
         .from(products)
-        .where(lte(products.stock, LOW_STOCK_THRESHOLD))
+        .where(lte(products.stock, threshold))
         .orderBy(products.stock)
         .limit(10),
       this.db.select({ value: count() }).from(products).where(eq(products.stock, 0)),
@@ -46,14 +53,14 @@ export class AdminService {
       this.db
         .select({ value: count() })
         .from(products)
-        .where(and(gt(products.stock, 0), lte(products.stock, LOW_STOCK_THRESHOLD))),
+        .where(and(gt(products.stock, 0), lte(products.stock, threshold))),
       this.db.select({ value: count() }).from(products).where(eq(products.isActive, true)),
     ]);
     return {
       sales: Number(salesRow?.sales ?? 0),
       ordersCount,
       ordersByStatus: Object.fromEntries(byStatus.map((r) => [r.status, r.value])),
-      lowStockThreshold: LOW_STOCK_THRESHOLD,
+      lowStockThreshold: threshold,
       lowStock,
       outOfStock: outOfStockCount,
       totalProducts,

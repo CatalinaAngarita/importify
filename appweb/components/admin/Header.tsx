@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import clsx from "clsx";
 import { authService } from "@/services/auth.service";
+import { adminPanelService } from "@/services/admin-panel.service";
 
 function SearchIcon({ className }: { className?: string }) {
   return (
@@ -65,7 +66,7 @@ interface AdminHeaderProps {
 }
 
 interface AdminHeaderNotification {
-  id: number;
+  id: string;
   title: string;
   message: string;
   time: string;
@@ -73,22 +74,31 @@ interface AdminHeaderNotification {
   type: "order" | "warning" | "success" | "info";
 }
 
-const INITIAL_NOTIFICATIONS: AdminHeaderNotification[] = [
-  { id: 1, title: "Nuevo pedido", message: "Pedido #ORD-2024-001 recibido", time: "hace 5 min", unread: true, type: "order" },
-  { id: 2, title: "Stock bajo", message: "Producto SKU-0045 tiene 3 unidades", time: "hace 1 hora", unread: true, type: "warning" },
-  { id: 3, title: "Pago confirmado", message: "Pago de $1,250,000 COP aprobado", time: "hace 2 horas", unread: false, type: "success" },
-  { id: 4, title: "Nuevo cliente", message: "Juan Pérez se registró", time: "hace 4 horas", unread: false, type: "info" },
-];
-
 export function AdminHeader({ onMenuClick }: AdminHeaderProps) {
   const pathname = usePathname();
   const [searchQuery, setSearchQuery] = useState("");
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
-  const [notifications, setNotifications] = useState<AdminHeaderNotification[]>(INITIAL_NOTIFICATIONS);
+  const [notifications, setNotifications] = useState<AdminHeaderNotification[]>([]);
   const [user, setUser] = useState<{ firstName?: string; lastName?: string; email?: string; roleName?: string } | null>(null);
   const notificationsRef = useRef<HTMLDivElement>(null);
   const userMenuRef = useRef<HTMLDivElement>(null);
+
+  async function loadNotifications() {
+    try {
+      const data = await adminPanelService.listNotifications();
+      setNotifications(data.slice(0, 8).map((notification) => ({
+        id: notification.id,
+        title: notification.title,
+        message: notification.body ?? notification.title,
+        time: notification.createdAt ? new Date(notification.createdAt).toLocaleString("es-CO") : "",
+        unread: !notification.readAt,
+        type: notification.type.includes("ORDER") ? "order" : notification.type.includes("PAYMENT") ? "success" : notification.type.includes("STOCK") || notification.type.includes("LOW") ? "warning" : "info",
+      })));
+    } catch {
+      setNotifications([]);
+    }
+  }
 
   const unreadCount = notifications.filter((n) => n.unread).length;
   const userName = user?.firstName || user?.lastName ? `${user.firstName ?? ""} ${user.lastName ?? ""}`.trim() : "Administrador";
@@ -99,14 +109,17 @@ export function AdminHeader({ onMenuClick }: AdminHeaderProps) {
       .me<{ firstName?: string; lastName?: string; email?: string; roleName?: string }>()
       .then(setUser)
       .catch(() => setUser(null));
+    void loadNotifications();
   }, [pathname]);
 
-  function markAllRead() {
-    setNotifications((prev) => prev.map((n) => ({ ...n, unread: false })));
+  async function markAllRead() {
+    await adminPanelService.markAllRead();
+    await loadNotifications();
   }
 
-  function markRead(id: number) {
-    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, unread: false } : n)));
+  async function markRead(id: string) {
+    await adminPanelService.markRead(id);
+    await loadNotifications();
   }
 
   useEffect(() => {

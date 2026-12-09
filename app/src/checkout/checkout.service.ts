@@ -7,7 +7,7 @@ import {
 import { eq } from "drizzle-orm";
 import { DATABASE } from "../database/database.module";
 import { getDb } from "../database/db";
-import { users } from "../database/schema";
+import { paymentMethods, users } from "../database/schema";
 import { OrdersService } from "../orders/orders.service";
 import { CheckoutDto } from "./dto/checkout.dto";
 
@@ -51,21 +51,35 @@ export class CheckoutService {
       throw new BadRequestException("Se requiere cartId o items");
     }
 
+    const paymentMethodCode = (dto.paymentMethod ?? "WOMPI").trim().toUpperCase();
+    let paymentInstructions = "POST /api/payments/intent";
+    if (paymentMethodCode === "WOMPI") {
+      paymentInstructions = "POST /api/payments/intent";
+    } else {
+      const [method] = await this.db
+        .select()
+        .from(paymentMethods)
+        .where(eq(paymentMethods.code, paymentMethodCode))
+        .limit(1);
+      if (!method || !method.isActive) throw new BadRequestException(`Método de pago '${paymentMethodCode}' no disponible`);
+      paymentInstructions = method.instructions ?? method.description ?? `Pago con ${method.displayName}`;
+    }
+
     const order = await this.orders.create({
       cartId: dto.cartId,
       items: dto.items,
       userId,
       discountCode: dto.discountCode,
       shippingAddress: dto.shippingAddress,
+      paymentMethod: paymentMethodCode,
     });
 
-    // Paso Payment queda pendiente para la etapa Wompi.
     return {
       order,
       payment: {
         status: order.paymentStatus,
         amount: order.total,
-        next: "POST /api/payments (etapa Wompi)",
+        next: paymentInstructions,
       },
     };
   }

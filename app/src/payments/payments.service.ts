@@ -12,7 +12,9 @@ import { DATABASE } from "../database/database.module";
 import { getDb } from "../database/db";
 import {
   inventoryMovements,
+  notifications,
   orderItems,
+  orderStatusHistory,
   orders,
   payments,
   products,
@@ -249,11 +251,43 @@ export class PaymentsService {
           .update(orders)
           .set({ paymentStatus: "APPROVED", status: "CONFIRMED", updatedAt: new Date() })
           .where(eq(orders.id, order.id));
+        await t.insert(orderStatusHistory).values({
+          id: randomUUID(),
+          orderId: order.id,
+          fromStatus: order.status,
+          toStatus: "CONFIRMED",
+          reason: "Pago aprobado",
+        });
+        await t.insert(notifications).values({
+          id: randomUUID(),
+          type: "PAYMENT",
+          title: `Pago aprobado pedido ${order.orderNumber}`,
+          body: `Referencia ${payment.reference}`,
+          link: "/admin/payments",
+          data: { orderId: order.id, paymentId, reference: payment.reference },
+          channel: "IN_APP",
+        });
       } else if (FINAL_DECLINED.has(normalized)) {
         await t
           .update(orders)
           .set({ paymentStatus: "DECLINED", status: "CANCELLED", updatedAt: new Date() })
           .where(eq(orders.id, order.id));
+        await t.insert(orderStatusHistory).values({
+          id: randomUUID(),
+          orderId: order.id,
+          fromStatus: order.status,
+          toStatus: "CANCELLED",
+          reason: `Pago ${normalized}`,
+        });
+        await t.insert(notifications).values({
+          id: randomUUID(),
+          type: "PAYMENT",
+          title: `Pago rechazado pedido ${order.orderNumber}`,
+          body: `Referencia ${payment.reference} · ${normalized}`,
+          link: "/admin/payments",
+          data: { orderId: order.id, paymentId, reference: payment.reference, status: normalized },
+          channel: "IN_APP",
+        });
         // Restaura el stock reservado al crear el pedido.
         const items = await t.select().from(orderItems).where(eq(orderItems.orderId, order.id));
         for (const it of items) {

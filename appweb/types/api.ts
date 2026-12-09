@@ -67,6 +67,16 @@ export interface ApiCart {
   meta: { count: number; totalQuantity: number; total: number };
 }
 
+export interface ApiOrderItem {
+  id: string;
+  productId?: string | null;
+  productName: string;
+  sku: string;
+  unitPrice: string;
+  quantity: number;
+  subtotal: string;
+}
+
 export interface ApiOrder {
   id: string;
   orderNumber: string;
@@ -76,7 +86,21 @@ export interface ApiOrder {
   discount: string;
   total: string;
   paymentStatus: string;
-  items?: unknown[];
+  items?: ApiOrderItem[];
+  history?: { id: string; fromStatus?: string | null; toStatus: string; reason?: string | null; createdAt?: string }[];
+  userId?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+  source?: string;
+  customerName?: string | null;
+  customerEmail?: string | null;
+  customerPhone?: string | null;
+  paymentMethod?: string | null;
+  notes?: string | null;
+  couponCode?: string | null;
+  trackingNumber?: string | null;
+  carrier?: string | null;
+  shippingAddress?: Record<string, unknown> | null;
 }
 
 export interface ApiPayment {
