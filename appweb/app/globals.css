@@ -1545,6 +1545,7 @@ a { color: inherit; }
 .logo-icon {
   width: 2.25rem;
   height: 2.25rem;
+  object-fit: contain;
   color: #5B5BEF;
   flex-shrink: 0;
 }

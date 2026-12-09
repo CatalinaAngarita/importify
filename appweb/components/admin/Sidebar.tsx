@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import clsx from "clsx";
@@ -103,16 +104,6 @@ function CogIcon({ className }: { className?: string }) {
   );
 }
 
-function LogoIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M4 16L12 8l8 8-8 8"></path>
-      <path d="M16 8v16"></path>
-      <circle cx="24" cy="16" r="6"></circle>
-    </svg>
-  );
-}
-
 function ChevronRightIcon({ className }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -129,7 +120,13 @@ export function Sidebar() {
     <aside className={clsx("admin-sidebar", collapsed && "collapsed")} role="navigation" aria-label="Menú principal">
       <div className="sidebar-header">
         <Link href="/admin/dashboard" className="sidebar-logo" aria-label="Importify Admin">
-          <LogoIcon className="logo-icon" />
+          <Image
+            className="logo-icon"
+            src="/images/brand/logo-header.svg"
+            alt=""
+            width={36}
+            height={35}
+          />
           <span className="logo-text">Importify</span>
         </Link>
         <button
