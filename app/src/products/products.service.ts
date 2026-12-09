@@ -200,9 +200,17 @@ export class ProductsService {
     await this.assertSlugUnique(dto.slug);
     if (dto.categoryId) await this.assertCategoryExists(dto.categoryId);
     const id = randomUUID();
-    await this.db
-      .insert(products)
-      .values({ id, ...dto, price: String(dto.price), compareAtPrice: dto.compareAtPrice !== undefined ? String(dto.compareAtPrice) : undefined });
+    await this.db.insert(products).values({
+      id,
+      ...dto,
+      price: String(dto.price),
+      compareAtPrice:
+        dto.compareAtPrice !== undefined
+          ? dto.compareAtPrice === null
+            ? null
+            : String(dto.compareAtPrice)
+          : undefined,
+    });
     const [row] = await this.db.select().from(products).where(eq(products.id, id)).limit(1);
     return row;
   }
@@ -224,7 +232,12 @@ export class ProductsService {
         .set({
           ...rest,
           price: rest.price !== undefined ? String(rest.price) : undefined,
-          compareAtPrice: rest.compareAtPrice !== undefined ? String(rest.compareAtPrice) : undefined,
+          compareAtPrice:
+            rest.compareAtPrice !== undefined
+              ? rest.compareAtPrice === null
+                ? null
+                : String(rest.compareAtPrice)
+              : undefined,
           updatedAt: new Date(),
         })
         .where(eq(products.id, id));
@@ -236,7 +249,12 @@ export class ProductsService {
       .set({
         ...dto,
         price: dto.price !== undefined ? String(dto.price) : undefined,
-        compareAtPrice: dto.compareAtPrice !== undefined ? String(dto.compareAtPrice) : undefined,
+        compareAtPrice:
+          dto.compareAtPrice !== undefined
+            ? dto.compareAtPrice === null
+              ? null
+              : String(dto.compareAtPrice)
+            : undefined,
         updatedAt: new Date(),
       })
       .where(eq(products.id, id));
@@ -252,7 +270,18 @@ export class ProductsService {
 
   async addImage(productId: string, imageUrl: string, altText?: string, isPrimary = false) {
     await this.findOne(productId);
-    if (isPrimary) {
+    const [currentPrimary] = await this.db
+      .select({ id: productImages.id })
+      .from(productImages)
+      .where(
+        and(
+          eq(productImages.productId, productId),
+          eq(productImages.isPrimary, true),
+        ),
+      )
+      .limit(1);
+    const shouldBePrimary = isPrimary || !currentPrimary;
+    if (shouldBePrimary) {
       await this.db
         .update(productImages)
         .set({ isPrimary: false })
@@ -261,7 +290,14 @@ export class ProductsService {
     const id = randomUUID();
     await this.db
       .insert(productImages)
-      .values({ id, productId, image: imageUrl, altText, isPrimary, processingStatus: "pending" });
+      .values({
+        id,
+        productId,
+        image: imageUrl,
+        altText,
+        isPrimary: shouldBePrimary,
+        processingStatus: "pending",
+      });
     const [row] = await this.db
       .select()
       .from(productImages)
@@ -273,7 +309,12 @@ export class ProductsService {
       .set({ processingStatus: "completed", processedImage: imageUrl, updatedAt: new Date() })
       .where(eq(productImages.id, row.id));
 
-    return row;
+    const [completed] = await this.db
+      .select()
+      .from(productImages)
+      .where(eq(productImages.id, row.id))
+      .limit(1);
+    return completed;
   }
 
   private async processBackgroundRemoval(imageId: string, imageUrl: string) {
@@ -304,20 +345,49 @@ export class ProductsService {
       .select()
       .from(productImages)
       .where(eq(productImages.productId, productId))
-      .orderBy(productImages.isPrimary, productImages.id);
+      .orderBy(desc(productImages.isPrimary), asc(productImages.id));
   }
 
   async removeImage(productId: string, imageId: string) {
     await this.findOne(productId);
-    const [result] = await this.db
+    const [image] = await this.db
+      .select()
+      .from(productImages)
+      .where(and(eq(productImages.id, imageId), eq(productImages.productId, productId)))
+      .limit(1);
+    if (!image) throw new NotFoundException(`Imagen ${imageId} no encontrada`);
+
+    await this.db
       .delete(productImages)
       .where(and(eq(productImages.id, imageId), eq(productImages.productId, productId)));
-    if (result.affectedRows === 0) throw new NotFoundException(`Imagen ${imageId} no encontrada`);
+
+    if (image.isPrimary) {
+      const [next] = await this.db
+        .select({ id: productImages.id })
+        .from(productImages)
+        .where(eq(productImages.productId, productId))
+        .orderBy(asc(productImages.createdAt))
+        .limit(1);
+      if (next) {
+        await this.db
+          .update(productImages)
+          .set({ isPrimary: true })
+          .where(eq(productImages.id, next.id));
+      }
+    }
+
     return { deleted: true, id: imageId };
   }
 
   async setPrimaryImage(productId: string, imageId: string) {
     await this.findOne(productId);
+    const [image] = await this.db
+      .select({ id: productImages.id })
+      .from(productImages)
+      .where(and(eq(productImages.id, imageId), eq(productImages.productId, productId)))
+      .limit(1);
+    if (!image) throw new NotFoundException(`Imagen ${imageId} no encontrada`);
+
     await this.db
       .update(productImages)
       .set({ isPrimary: false })
@@ -331,7 +401,6 @@ export class ProductsService {
       .from(productImages)
       .where(and(eq(productImages.id, imageId), eq(productImages.productId, productId)))
       .limit(1);
-    if (!row) throw new NotFoundException(`Imagen ${imageId} no encontrada`);
     return row;
   }
 

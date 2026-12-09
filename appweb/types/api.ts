@@ -32,6 +32,17 @@ export interface ApiProduct {
   primaryImageOriginal?: string | null;
 }
 
+export interface ApiProductImage {
+  id: string;
+  productId: string;
+  image: string;
+  processedImage: string | null;
+  altText: string | null;
+  isPrimary: boolean;
+  processingStatus: string;
+  processingError: string | null;
+}
+
 export interface ApiCartItem {
   id: string;
   productId: string;

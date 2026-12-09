@@ -60,12 +60,12 @@ describe("Catálogo + permisos (e2e real)", () => {
     await request(app.getHttpServer())
       .post("/api/products")
       .set(auth(adminToken))
-      .send({ sku: "SKU-1", name: "Otra", slug: "otra", price: 100 })
+      .send({ sku: "SKU-1", name: "Otra", slug: "otra", price: 100, categoryId: cat.body.id })
       .expect(409);
     await request(app.getHttpServer())
       .post("/api/products")
       .set(auth(adminToken))
-      .send({ sku: "X", name: "Y", slug: "y", price: -5 })
+      .send({ sku: "X", name: "Y", slug: "y", price: -5, categoryId: cat.body.id })
       .expect(400);
   });
 

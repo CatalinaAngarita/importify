@@ -100,7 +100,7 @@ export class ProductsController {
   ) {
     if (!file) throw new Error("No se subió ningún archivo");
     const imageUrl = `/uploads/products/${file.filename}`;
-    return this.service.addImage(id, imageUrl, file.originalname, true);
+    return this.service.addImage(id, imageUrl, file.originalname);
   }
 
   @Public()

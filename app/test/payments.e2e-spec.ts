@@ -33,10 +33,15 @@ describe("Pagos Wompi + seguridad (e2e real)", () => {
       .expect(201);
     userAToken = reg.body.accessToken;
     userAId = reg.body.user.id;
+    const category = await request(app.getHttpServer())
+      .post("/api/categories")
+      .set({ Authorization: `Bearer ${adminToken}` })
+      .send({ name: "Test", slug: "test" })
+      .expect(201);
     const prod = await request(app.getHttpServer())
       .post("/api/products")
       .set({ Authorization: `Bearer ${adminToken}` })
-      .send({ sku: "PAY-1", name: "Teclado", slug: "teclado", price: 250000, stock: 4 })
+      .send({ sku: "PAY-1", name: "Teclado", slug: "teclado", price: 250000, stock: 4, categoryId: category.body.id })
       .expect(201);
     productId = prod.body.id;
     // Pedido del usuario A (2 × 250000 = 500000, envío gratis).

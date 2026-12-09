@@ -41,7 +41,7 @@ export class CreateProductDto {
   @Type(() => Number)
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
-  compareAtPrice?: number;
+  compareAtPrice?: number | null;
 
   @IsOptional()
   @Type(() => Number)
@@ -49,9 +49,8 @@ export class CreateProductDto {
   @Min(0)
   stock?: number;
 
-  @IsOptional()
   @IsUUID()
-  categoryId?: string;
+  categoryId!: string;
 
   @IsOptional()
   @IsBoolean()

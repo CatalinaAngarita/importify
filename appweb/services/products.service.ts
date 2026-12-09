@@ -1,5 +1,5 @@
 import { apiDelete, apiGet, apiPatch, apiPost } from "./api";
-import type { ApiProduct, Paginated } from "@/types/api";
+import type { ApiProduct, ApiProductImage, Paginated } from "@/types/api";
 
 export function listProducts(params: Record<string, string | number> = {}) {
   const qs = new URLSearchParams(
@@ -24,49 +24,11 @@ export const adminProducts = {
   uploadImage: (id: string, file: File) => {
     const formData = new FormData();
     formData.append("file", file);
-    return apiPost<{ 
-      id: string; 
-      productId: string; 
-      image: string; 
-      processedImage: string | null; 
-      altText: string | null; 
-      isPrimary: boolean; 
-      processingStatus: string;
-      processingError: string | null;
-    }>(
-      `/products/${id}/images`,
-      formData,
-      true,
-    );
+    return apiPost<ApiProductImage>(`/products/${id}/images`, formData, true);
   },
-  getImages: (id: string) =>
-    apiGet<Array<{ 
-      id: string; 
-      productId: string; 
-      image: string; 
-      processedImage: string | null; 
-      altText: string | null; 
-      isPrimary: boolean; 
-      processingStatus: string;
-      processingError: string | null;
-    }>>(
-      `/products/${id}/images`,
-    ),
+  getImages: (id: string) => apiGet<ApiProductImage[]>(`/products/${id}/images`),
   removeImage: (id: string, imageId: string) =>
     apiDelete<{ deleted: boolean; id: string }>(`/products/${id}/images/${imageId}`, true),
   setPrimaryImage: (id: string, imageId: string) =>
-    apiPatch<{ 
-      id: string; 
-      productId: string; 
-      image: string; 
-      processedImage: string | null; 
-      altText: string | null; 
-      isPrimary: boolean; 
-      processingStatus: string;
-      processingError: string | null;
-    }>(
-      `/products/${id}/images/${imageId}/primary`,
-      {},
-      true,
-    ),
+    apiPatch<ApiProductImage>(`/products/${id}/images/${imageId}/primary`, {}, true),
 };

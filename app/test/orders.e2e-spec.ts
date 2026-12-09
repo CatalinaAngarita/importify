@@ -23,10 +23,15 @@ describe("Carrito + Checkout + Pedidos + Inventario (e2e real)", () => {
     adminToken = (
       await request(app.getHttpServer()).post("/api/auth/login").send({ email: "admin@test.co", password: "Admin1234" }).expect(201)
     ).body.accessToken;
+    const category = await request(app.getHttpServer())
+      .post("/api/categories")
+      .set({ Authorization: `Bearer ${adminToken}` })
+      .send({ name: "Test", slug: "test" })
+      .expect(201);
     const prod = await request(app.getHttpServer())
       .post("/api/products")
       .set({ Authorization: `Bearer ${adminToken}` })
-      .send({ sku: "CART-1", name: "Mouse", slug: "mouse", price: 100000, stock: 5 })
+      .send({ sku: "CART-1", name: "Mouse", slug: "mouse", price: 100000, stock: 5, categoryId: category.body.id })
       .expect(201);
     productId = prod.body.id;
   }, 120000);
