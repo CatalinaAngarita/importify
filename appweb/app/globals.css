@@ -3708,6 +3708,7 @@ a { color: inherit; }
   border: 1px solid #eef0f7;
   border-radius: 1rem;
   background: #fcfcff;
+  min-width: 0;
 }
 
 .product-form-section h4,
@@ -3719,12 +3720,23 @@ a { color: inherit; }
 
 .product-form-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.9rem;
 }
 
 .product-form-row-3 {
-  grid-template-columns: 1fr 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.product-form-row .form-field,
+.product-form-row-3 .form-field {
+  min-width: 0;
+}
+
+.product-form .field-input {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .field-textarea {
@@ -4250,7 +4262,7 @@ a { color: inherit; }
   .product-form-row,
   .product-form-row-3,
   .product-toggle-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .product-table-toolbar-left {
